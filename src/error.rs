@@ -109,12 +109,12 @@ impl Error {
         }
     }
 
-    pub fn runtime(token: &Token, message: impl Into<String>) -> Error {
+    pub fn runtime(span: Span, message: impl Into<String>) -> Error {
         Error {
             kind: ErrorKind::Runtime {
                 message: message.into(),
             },
-            span: token.span,
+            span,
         }
     }
 

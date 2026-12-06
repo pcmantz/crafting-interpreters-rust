@@ -63,7 +63,9 @@ impl FunctionDef {
             Ok(_) => Ok(Value::Nil),
             Err(Control::Return { value: v, .. }) => Ok(v),
             Err(Control::Error(e)) => Err(e),
-            Err(Control::Break { keyword: k }) => Err(Error::runtime(&k, "break outside loop.")),
+            Err(Control::Break { keyword: k }) => {
+                Err(Error::runtime(k.span, "break outside loop."))
+            }
         }
     }
 

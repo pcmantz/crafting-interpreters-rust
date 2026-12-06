@@ -62,14 +62,14 @@ impl GettersAndSetters for LoxClass {
     fn get(&self, name: &Token) -> Result<Value, Error> {
         let Some(klass) = self.0.klass.as_ref() else {
             return Err(Error::runtime(
-                name,
+                name.span,
                 format!("This class has no metaclass."),
             ));
         };
 
         let Some(method) = klass.find_method(&name.lexeme) else {
             return Err(Error::runtime(
-                name,
+                name.span,
                 format!("Undefined property '{}'", name.lexeme),
             ));
         };
@@ -81,7 +81,7 @@ impl GettersAndSetters for LoxClass {
 
     fn set(&self, name: &Token, _value: Value) -> Result<Value, Error> {
         Err(Error::runtime(
-            name,
+            name.span,
             format!("Can't define class attribute ('{}').", name.lexeme),
         ))
     }
@@ -163,7 +163,7 @@ impl GettersAndSetters for LoxInstance {
             Ok(Value::from(bound_method))
         } else {
             Err(Error::runtime(
-                name,
+                name.span,
                 format!("Undefined property '{}'", name.lexeme),
             ))
         }

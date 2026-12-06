@@ -48,8 +48,8 @@ impl Control {
             Control::Return {
                 keyword: k,
                 value: _v,
-            } => Error::runtime(&k, "return outside function call."),
-            Control::Break { keyword: k } => Error::runtime(&k, "break outside loop."),
+            } => Error::runtime(k.span, "return outside function call."),
+            Control::Break { keyword: k } => Error::runtime(k.span, "break outside loop."),
             Control::Error(e) => e,
         }
     }
@@ -253,7 +253,7 @@ impl Interpreter {
             Ok(value)
         } else {
             Err(Control::from(Error::runtime(
-                &kind.name.clone(),
+                kind.name.span,
                 "Only instances have fields.",
             )))
         }
@@ -271,7 +271,7 @@ impl Interpreter {
         match self.locals.get(&expr.id) {
             Some(distance) => Ok(self.env.get_at(*distance, &name.lexeme).unwrap()),
             None => self.globals.get(&name.lexeme).ok_or_else(|| {
-                Error::runtime(name, format!("Undefined variable '{}'", &name.lexeme)).into()
+                Error::runtime(name.span, format!("Undefined variable '{}'", &name.lexeme)).into()
             }),
         }
     }
@@ -281,7 +281,7 @@ impl Interpreter {
 
         self.env.assign(&kind.name.lexeme, value).ok_or_else(|| {
             Error::runtime(
-                &kind.name,
+                kind.name.span,
                 format!("Undefined variable '{}'", &kind.name.lexeme),
             )
             .into()
@@ -303,7 +303,7 @@ impl Interpreter {
         }
     }
 
-    fn eval_binary(&mut self, _expr: &Expr, kind: &BinaryExpr) -> ExecutionResult {
+    fn eval_binary(&mut self, expr: &Expr, kind: &BinaryExpr) -> ExecutionResult {
         let left = self.evaluate(kind.left.as_ref())?;
         let right = self.evaluate(kind.right.as_ref())?;
 
@@ -313,8 +313,8 @@ impl Interpreter {
                 (Value::Num(a), Value::Num(b)) => Ok(Value::Num(a + b)),
                 (Value::Str(a), Value::Str(b)) => Ok(Value::Str(format!("{a}{b}"))),
                 _ => Err(Control::Error(Error::runtime(
-                    &kind.operator,
-                    "Operands must be numbers.",
+                    expr.span,
+                    "Operands must both be numbers or strings.",
                 ))),
             },
 
@@ -375,7 +375,7 @@ impl Interpreter {
             Value::Class(c) => c.get(&kind.name).map_err(Control::from)?,
             _ => {
                 return Err(Control::from(Error::runtime(
-                    &kind.name.clone(),
+                    kind.name.span,
                     "Only instances have fields.",
                 )));
             }
@@ -409,14 +409,14 @@ impl Interpreter {
     fn as_numbers(left: &Value, right: &Value, operator: &Token) -> Result<(f64, f64), Error> {
         match (left, right) {
             (Value::Num(a), Value::Num(b)) => Ok((*a, *b)),
-            _ => Err(Error::runtime(operator, "Operands must be numbers.")),
+            _ => Err(Error::runtime(operator.span, "Operands must be numbers.")),
         }
     }
 
     fn as_number(right: &Value, operator: &Token) -> Result<f64, Error> {
         match right {
             Value::Num(a) => Ok(*a),
-            _ => Err(Error::runtime(operator, "Operand must be a number.")),
+            _ => Err(Error::runtime(operator.span, "Operand must be a number.")),
         }
     }
 
@@ -435,12 +435,7 @@ impl Interpreter {
 
 #[cfg(test)]
 mod tests {
-    use std::assert_matches;
-
-    use eyre;
-
     use super::*;
-    use crate::run;
 
     fn run_result(src: &str) -> eyre::Result<Value> {
         let mut interpreter = Interpreter::new();
@@ -475,7 +470,7 @@ mod tests {
 
     #[test]
     fn interpret_mixed_operand_addition_error() {
-        assert!(eval_err(r#"5 + "foo";"#).contains("Operands must be numbers."));
+        assert!(eval_err(r#"5 + "foo";"#).contains("Operands must both be numbers or strings"));
     }
 
     #[test]

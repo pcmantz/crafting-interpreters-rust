@@ -141,7 +141,10 @@ impl Parser {
         } else {
             // NOTE: init() function must take parameters
             if name.lexeme == "init".to_string() {
-                return Err(Error::runtime(&name, "init function must have parameters"));
+                return Err(Error::runtime(
+                    name.span,
+                    "init function must have parameters",
+                ));
             }
 
             None
