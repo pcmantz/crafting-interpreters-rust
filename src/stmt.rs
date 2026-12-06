@@ -105,8 +105,12 @@ impl fmt::Display for StmtKind {
 }
 
 impl StmtKind {
-    pub fn class(name: Token, methods: Vec<Stmt>) -> StmtKind {
-        StmtKind::Class(ClassStmt { name, methods })
+    pub fn class(name: Token, superclass: Option<Expr>, methods: Vec<Stmt>) -> StmtKind {
+        StmtKind::Class(ClassStmt {
+            name,
+            superclass,
+            methods,
+        })
     }
 
     pub fn var(name: Token, initializer: Option<Expr>) -> StmtKind {
@@ -198,6 +202,7 @@ impl StmtKind {
 #[derive(Debug, Clone)]
 pub struct ClassStmt {
     pub name: Token,
+    pub superclass: Option<Expr>,
     pub methods: Vec<Stmt>,
 }
 

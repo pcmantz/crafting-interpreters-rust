@@ -154,6 +154,23 @@ impl<'a> Resolver<'a> {
         self.declare(&kind.name);
         self.define(&kind.name);
 
+        if let Some(superclass) = &kind.superclass {
+            // NOTE: We need to verify that we're working with a variable expression, which is why
+            // we match here.
+            let ExprKind::Variable(e) = &superclass.kind else {
+                unreachable!("superclass is not a variable expression. this should never happen!");
+            };
+
+            if kind.name.lexeme == e.name.lexeme {
+                self.errors.push(Error::resolver(
+                    superclass.span,
+                    "A class can't inherit from itself.",
+                ));
+            }
+
+            self.resolve_expression(superclass);
+        }
+
         let enclosing_class = self.current_class;
         self.current_class = ClassType::Class;
 

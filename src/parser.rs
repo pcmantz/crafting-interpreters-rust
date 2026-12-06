@@ -94,10 +94,17 @@ impl Parser {
 
     fn class_declaration(&mut self) -> Result<Stmt, Error> {
         let name = self.consume_identifier()?;
+
+        let superclass = if self.matches(&[TokenType::Less]) {
+            let sc_token = self.consume_identifier()?;
+            Some(self.make_expr(&sc_token, ExprKind::variable(sc_token.clone())))
+        } else {
+            None
+        };
+
         self.consume(TokenType::LeftBrace)?;
 
         let mut methods: Vec<Stmt> = Vec::new();
-
         while !self.check(&TokenType::RightBrace) && !self.is_at_end() {
             let method = self.method_declaration()?;
             methods.push(method);
@@ -105,7 +112,7 @@ impl Parser {
 
         self.consume(TokenType::RightBrace)?;
 
-        Ok(self.make_stmt(&name.clone(), StmtKind::class(name, methods)))
+        Ok(self.make_stmt(&name.clone(), StmtKind::class(name, superclass, methods)))
     }
 
     fn function_declaration(&mut self) -> Result<Stmt, Error> {
@@ -710,8 +717,6 @@ impl Parser {
 
 #[cfg(test)]
 mod tests {
-    use std::string::String;
-
     use crate::scanner;
 
     use super::*;

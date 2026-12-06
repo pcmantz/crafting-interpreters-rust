@@ -97,10 +97,30 @@ impl Interpreter {
     }
 
     fn class_statement(&mut self, stmt: &ClassStmt) -> ExecutionResult {
+        let superclass = if let Some(sc_expr) = &stmt.superclass {
+            let sc = self.evaluate(sc_expr)?;
+
+            match sc {
+                Value::Class(klass) => Some(klass),
+                _ => {
+                    return Err(Control::from(Error::runtime(
+                        sc_expr.span,
+                        "Superclass must be a class.",
+                    )));
+                }
+            }
+        } else {
+            None
+        };
+
         self.env.define(&stmt.name.lexeme, Value::Nil);
 
         /* Note: Also installs the methods */
-        let klass = Value::from_class_stmt_with_closure(stmt.clone(), self.env.clone());
+        let klass = Value::from_class_stmt_and_closure_and_superclass(
+            stmt.clone(),
+            self.env.clone(),
+            superclass,
+        );
         self.env.assign(&stmt.name.lexeme, klass);
 
         Ok(Value::Nil)
@@ -872,6 +892,25 @@ c.area;
 "#
             ),
             Value::Num(50.265482448)
+        );
+    }
+
+    #[test]
+    fn interpret_class_inheritance() {
+        assert_eq!(
+            eval(
+                r#"
+class Canis {
+    speak() {
+        return "bark";
+    }
+}
+
+class Dog < Canis {}
+Dog().speak();
+"#
+            ),
+            Value::Str(String::from("bark"))
         );
     }
 }

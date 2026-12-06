@@ -23,8 +23,9 @@ pub type MethodMap = HashMap<String, Function>;
 #[derive(Debug, Clone)]
 pub struct LoxClassInner {
     pub name: Token,
-    pub methods: MethodMap,
     pub klass: Option<LoxClass>,
+    pub superclass: Option<LoxClass>,
+    pub methods: MethodMap,
 }
 
 #[derive(Debug, Clone)]
@@ -88,15 +89,25 @@ impl GettersAndSetters for LoxClass {
 }
 
 impl LoxClass {
-    pub fn new(name: Token, methods: MethodMap, klass: Option<LoxClass>) -> LoxClass {
+    pub fn new(
+        name: Token,
+        klass: Option<LoxClass>,
+        superclass: Option<LoxClass>,
+        methods: MethodMap,
+    ) -> LoxClass {
         Self(Rc::new(LoxClassInner {
             name,
-            methods,
             klass,
+            superclass,
+            methods,
         }))
     }
 
-    pub fn from_class_stmt_with_closure(stmt: ClassStmt, closure: Environment) -> LoxClass {
+    pub fn from_class_stmt_and_closure_and_superclass(
+        stmt: ClassStmt,
+        closure: Environment,
+        superclass: Option<LoxClass>,
+    ) -> LoxClass {
         let mut instance_methods: MethodMap = HashMap::new();
         let mut class_methods: MethodMap = HashMap::new();
 
@@ -106,8 +117,7 @@ impl LoxClass {
                 ..
             } = method
             else {
-                // TODO: make this an error, need to change function return type.
-                unreachable!();
+                panic!("Non-method statement inside methods for a class.");
             };
 
             let fun = Function::from_stmt_with_closure(fs, closure.clone());
@@ -128,13 +138,21 @@ impl LoxClass {
         }
 
         // NOTE: This is the metaclass
-        let klass = Self::new(stmt.name.clone(), class_methods, None);
+        let klass = Some(Self::new(stmt.name.clone(), None, None, class_methods));
 
-        Self::new(stmt.name, instance_methods, Some(klass))
+        Self::new(stmt.name, klass, superclass, instance_methods)
     }
 
     fn find_method(&self, name: &String) -> Option<&Function> {
-        self.0.methods.get(name)
+        if let Some(method) = self.0.methods.get(name) {
+            return Some(method);
+        } else if let Some(superclass) = &self.0.superclass
+            && let Some(method) = superclass.0.methods.get(name)
+        {
+            return Some(method);
+        } else {
+            None
+        }
     }
 }
 

@@ -171,8 +171,14 @@ impl Value {
         )))
     }
 
-    pub fn from_class_stmt_with_closure(stmt: ClassStmt, closure: Environment) -> Value {
-        Value::Class(LoxClass::from_class_stmt_with_closure(stmt, closure))
+    pub fn from_class_stmt_and_closure_and_superclass(
+        stmt: ClassStmt,
+        closure: Environment,
+        superclass: Option<LoxClass>,
+    ) -> Value {
+        Value::Class(LoxClass::from_class_stmt_and_closure_and_superclass(
+            stmt, closure, superclass,
+        ))
     }
 
     pub fn is_getter_method(&self) -> bool {
