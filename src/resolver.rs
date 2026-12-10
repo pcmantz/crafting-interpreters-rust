@@ -174,6 +174,11 @@ impl<'a> Resolver<'a> {
         let enclosing_class = self.current_class;
         self.current_class = ClassType::Class;
 
+        if matches!(&kind.superclass, Some(_)) {
+            self.begin_scope();
+            self.declare_and_define_lexeme("super");
+        }
+
         self.begin_scope();
         self.declare_and_define_lexeme("this");
 
@@ -190,6 +195,10 @@ impl<'a> Resolver<'a> {
         }
 
         self.end_scope();
+
+        if matches!(&kind.superclass, Some(_)) {
+            self.end_scope();
+        }
 
         self.current_class = enclosing_class;
     }
@@ -274,6 +283,7 @@ impl<'a> Resolver<'a> {
             ExprKind::Literal(_) => {} /* nothing to do */
             ExprKind::Logical(e) => self.resolve_logical_expression(e),
             ExprKind::Set(e) => self.resolve_set_expression(e),
+            ExprKind::Super(e) => self.resolve_super_expression(expr, e),
             ExprKind::This(e) => self.resolve_this_expression(expr, e),
             ExprKind::Variable(e) => self.resolve_variable_expression(expr, e),
             ExprKind::Assign(e) => self.resolve_assign_expression(expr, e),
@@ -294,6 +304,10 @@ impl<'a> Resolver<'a> {
     pub fn resolve_set_expression(&mut self, kind: &SetExpr) {
         self.resolve_expression(&kind.value);
         self.resolve_expression(&kind.object);
+    }
+
+    pub fn resolve_super_expression(&mut self, expr: &Expr, kind: &SuperExpr) {
+        self.resolve_local(expr, &kind.keyword);
     }
 
     pub fn resolve_this_expression(&mut self, expr: &Expr, kind: &ThisExpr) {

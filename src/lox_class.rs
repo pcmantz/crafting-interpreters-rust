@@ -143,7 +143,7 @@ impl LoxClass {
         Self::new(stmt.name, klass, superclass, instance_methods)
     }
 
-    fn find_method(&self, name: &String) -> Option<&Function> {
+    pub fn find_method(&self, name: &String) -> Option<&Function> {
         if let Some(method) = self.0.methods.get(name) {
             return Some(method);
         } else if let Some(superclass) = &self.0.superclass

@@ -27,6 +27,7 @@ pub enum ExprKind {
     Literal(LiteralExpr),
     Logical(LogicalExpr),
     Set(SetExpr),
+    Super(SuperExpr),
     This(ThisExpr),
     Variable(VariableExpr),
     Assign(AssignExpr),
@@ -44,6 +45,7 @@ impl fmt::Display for ExprKind {
             ExprKind::Literal(e) => write!(f, "{}", e.value),
             ExprKind::Logical(e) => write!(f, "({} {} {})", e.operator.lexeme, e.left, e.right),
             ExprKind::Set(e) => todo!(),
+            ExprKind::Super(e) => todo!(),
             ExprKind::This(e) => todo!(),
             ExprKind::Unary(e) => write!(f, "({} {})", e.operator.lexeme, e.right),
             ExprKind::Binary(e) => write!(f, "({} {} {})", e.operator.lexeme, e.left, e.right),
@@ -76,6 +78,10 @@ impl ExprKind {
             name,
             value: Box::new(value),
         })
+    }
+
+    pub fn super_(keyword: Token, method: Token) -> ExprKind {
+        ExprKind::Super(SuperExpr { keyword, method })
     }
 
     pub fn this(keyword: Token) -> ExprKind {
@@ -157,6 +163,12 @@ pub struct SetExpr {
     pub object: Box<Expr>,
     pub name: Token,
     pub value: Box<Expr>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SuperExpr {
+    pub keyword: Token,
+    pub method: Token,
 }
 
 #[derive(Debug, Clone)]

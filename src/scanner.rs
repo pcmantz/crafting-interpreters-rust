@@ -172,9 +172,7 @@ impl Scanner {
     }
 
     fn comment(&mut self) {
-        let next = self.peek();
-
-        while next != '\n' && !self.is_at_end() {
+        while self.peek() != '\n' && !self.is_at_end() {
             self.advance();
         }
     }

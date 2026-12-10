@@ -548,6 +548,14 @@ impl Parser {
                 Ok(self.make_expr(&token, ExprKind::grouping(expr)))
             }
 
+            TokenType::Super => {
+                let keyword = token;
+                self.consume(TokenType::Dot)?;
+                let method = self.consume_identifier()?;
+
+                Ok(self.make_expr(&keyword.clone(), ExprKind::super_(keyword, method)))
+            }
+
             TokenType::This => Ok(self.make_expr(&token, ExprKind::this(token.clone()))),
 
             TokenType::Identifier(_) => {

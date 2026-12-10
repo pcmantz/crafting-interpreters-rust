@@ -115,12 +115,26 @@ impl Interpreter {
 
         self.env.define(&stmt.name.lexeme, Value::Nil);
 
+        if let Some(superclass_expr) = &stmt.superclass {
+            self.env = self.env.child();
+
+            let superclass_value = self.evaluate(superclass_expr)?;
+            self.env.define("super", superclass_value);
+        }
+
         /* Note: Also installs the methods */
         let klass = Value::from_class_stmt_and_closure_and_superclass(
             stmt.clone(),
             self.env.clone(),
             superclass,
         );
+
+        if matches!(&stmt.superclass, Some(_))
+            && let Some(enclosing) = self.env.enclosing()
+        {
+            self.env = enclosing;
+        }
+
         self.env.assign(&stmt.name.lexeme, klass);
 
         Ok(Value::Nil)
@@ -229,6 +243,7 @@ impl Interpreter {
             ExprKind::Literal(e) => Ok(e.value.clone()),
             ExprKind::Logical(e) => self.eval_logical(expr, e),
             ExprKind::Set(e) => self.eval_set(expr, e),
+            ExprKind::Super(e) => self.eval_super(expr, e),
             ExprKind::This(e) => self.eval_this(expr, e),
             ExprKind::Variable(e) => self.eval_variable(expr, e),
             ExprKind::Assign(e) => self.eval_assign(expr, e),
@@ -277,6 +292,34 @@ impl Interpreter {
                 "Only instances have fields.",
             )))
         }
+    }
+
+    fn eval_super(&mut self, expr: &Expr, kind: &SuperExpr) -> ExecutionResult {
+        let method_name = &kind.method.lexeme;
+
+        let Some(&distance) = self.locals.get(&expr.id) else {
+            panic!("distance not defined for super expression!");
+        };
+        let Some(Value::Class(superclass)) = self.env.get_at(distance, "super") else {
+            panic!("superclass not defined for super!");
+        };
+
+        // This is an invariant and a hack!
+        let Some(object) = self.env.get_at(distance - 1, "this") else {
+            panic!("`this` not where it is expected to be!");
+        };
+
+        let method = match superclass.find_method(method_name) {
+            Some(m) => m,
+            None => {
+                return Err(Control::from(Error::runtime(
+                    kind.method.span,
+                    format!("Undefined property '{}'.", method_name),
+                )));
+            }
+        };
+
+        Ok(Value::from(method.bind(object)))
     }
 
     fn eval_this(&mut self, expr: &Expr, kind: &ThisExpr) -> ExecutionResult {
@@ -911,6 +954,30 @@ Dog().speak();
 "#
             ),
             Value::Str(String::from("bark"))
+        );
+    }
+
+    #[test]
+    fn interpret_super() {
+        assert_eq!(
+            eval(
+                r#"
+class Parent {
+    foo() {
+        return 10;
+    }
+}
+
+class Child < Parent {
+    bar() {
+        return super.foo();
+    }
+}
+var c = Child();
+c.bar();
+"#
+            ),
+            Value::Num(10.0)
         );
     }
 }
