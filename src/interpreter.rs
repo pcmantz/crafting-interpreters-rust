@@ -117,7 +117,6 @@ impl Interpreter {
 
         if let Some(superclass_expr) = &stmt.superclass {
             self.env = self.env.child();
-
             let superclass_value = self.evaluate(superclass_expr)?;
             self.env.define("super", superclass_value);
         }

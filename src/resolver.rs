@@ -107,6 +107,7 @@ pub fn resolve(interpreter: &mut Interpreter, program: &Program) -> Result<(), R
 pub enum ClassType {
     None,
     Class,
+    Subclass,
 }
 
 #[derive(Debug)]
@@ -168,11 +169,16 @@ impl<'a> Resolver<'a> {
                 ));
             }
 
+            // self.current_class = ClassType::Subclass;
             self.resolve_expression(superclass);
         }
 
         let enclosing_class = self.current_class;
-        self.current_class = ClassType::Class;
+        self.current_class = if matches!(&kind.superclass, Some(_)) {
+            ClassType::Subclass
+        } else {
+            ClassType::Class
+        };
 
         if matches!(&kind.superclass, Some(_)) {
             self.begin_scope();
@@ -307,7 +313,17 @@ impl<'a> Resolver<'a> {
     }
 
     pub fn resolve_super_expression(&mut self, expr: &Expr, kind: &SuperExpr) {
-        self.resolve_local(expr, &kind.keyword);
+        match self.current_class {
+            ClassType::None => self.errors.push(Error::resolver(
+                kind.keyword.span,
+                "Can't use 'super' outside of a class",
+            )),
+            ClassType::Class => self.errors.push(Error::resolver(
+                kind.keyword.span,
+                "Can't use 'super' in a class with no subclass",
+            )),
+            ClassType::Subclass => self.resolve_local(expr, &kind.keyword),
+        }
     }
 
     pub fn resolve_this_expression(&mut self, expr: &Expr, kind: &ThisExpr) {
