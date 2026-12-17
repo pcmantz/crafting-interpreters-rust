@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use clap::Parser;
 pub use color_eyre::{Context, Result};
 
-use crafting_interpreters::parser;
-use crafting_interpreters::scanner;
+use jlox::parser;
+use jlox::scanner;
 
 #[derive(clap::Parser)] // requires `derive` feature
 struct LoxAst {

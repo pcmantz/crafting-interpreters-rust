@@ -15,14 +15,18 @@ run = 'cargo build'
 description = "run unit tests"
 run = "cargo test"
 
-[tasks.coverage]
-description = "generate test coverage report"
-run = "cargo tarpaulin"
+# [tasks.coverage]
+# description = "generate test coverage report"
+# run = "cargo tarpaulin"
 
 [tasks.lox]
 description = "run the lox binary"
-run = "cargo run --bin lox"
+run = "cargo run -p jlox --bin lox"
 
 [tasks.lox-ast]
 description = "run the lox binary"
-run = "cargo run --bin lox-ast"
+run = "cargo run -p jlox --bin lox-ast"
+
+[tasks.rlox]
+description = "run the lox binary"
+run = "cargo run -p rlox --bin rlox"

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use clap::Parser;
 use color_eyre::eyre::Result;
 
-use crafting_interpreters::*;
+use jlox::*;
 
 #[derive(clap::Parser)] // requires `derive` feature
 struct Cli {
